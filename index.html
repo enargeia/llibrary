@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>the library — bookshelf template</title>
+
+    <style>
+        /* ─── theme colors ───
+           edit bg, spine gradients, accent colors below */
+
+        /* basic reset */
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        /* layout notes: full-viewport, no scroll on body */
+        html:has(.fiction-page),
+        html:has(.fiction-page) body {
+            overflow: hidden !important;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        .fiction-page {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            position: relative;
+            background: #08060e;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* nav */
+        .fiction-nav {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+        }
+
+        .return-link {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.75rem;
+            color: #8a8098;
+            text-decoration: none;
+            letter-spacing: 0.1em;
+            transition: color 0.3s ease;
+        }
+
+        .return-link:hover {
+            color: #c4b5fd;
+        }
+
+        /* title */
+        .fiction-header {
+            text-align: center;
+            padding: 1rem 0 0.5rem;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .fiction-title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+            letter-spacing: 0.25em;
+            filter: drop-shadow(0 0 15px rgba(255, 126, 179, 0.2));
+        }
+
+        /* oilslick text effect — edit or remove as needed */
+        .oilslick-text {
+            background: linear-gradient(180deg, #f0e6ff, #c4b5fd, #f0e6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .fiction-subtitle {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.7rem;
+            color: #8a8098;
+            letter-spacing: 0.15em;
+            margin-top: 0.3rem;
+        }
+
+        /* bookshelf */
+        .bookshelf-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            z-index: 5;
+            overflow-y: auto;
+        }
+
+        .bookshelf-area::-webkit-scrollbar { width: 0; }
+        .bookshelf-area { scrollbar-width: none; }
+
+        .bookshelf {
+            position: relative;
+            width: clamp(320px, 70vw, 800px);
+        }
+
+        /* shelf row */
+        .shelf-row {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-start;
+            gap: clamp(6px, 1vw, 12px);
+            padding: 0 1.5rem;
+            min-height: clamp(120px, 15vh, 160px);
+        }
+
+        .shelf-row::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(180deg, #2a1f3a, #1a1225 60%, #120a1a);
+            border-top: 1px solid rgba(196, 181, 253, 0.08);
+            border-bottom: 2px solid #0a0610;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        .shelf-row::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background:
+                linear-gradient(90deg, rgba(26, 18, 37, 0.3) 0px, transparent 40px),
+                linear-gradient(270deg, rgba(26, 18, 37, 0.3) 0px, transparent 40px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* individual books */
+        .book {
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+            transition: transform 0.3s ease, filter 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .book-spine {
+            width: var(--spine-width, 35px);
+            height: var(--spine-height, 110px);
+            border-radius: 2px 3px 3px 2px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 3px;
+            position: relative;
+            overflow: hidden;
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            border-right: 1px solid rgba(0, 0, 0, 0.3);
+        }
+
+        .book-spine-title {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(0.5rem, 1vw, 0.65rem);
+            letter-spacing: 0.08em;
+            color: var(--spine-text, #f0e6ff);
+            text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-height: calc(var(--spine-height, 110px) - 20px);
+        }
+
+        .book-spine::before {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 20%;
+            right: 20%;
+            height: 1px;
+            background: var(--spine-accent, rgba(255, 255, 255, 0.15));
+        }
+
+        .book-spine::after {
+            content: '';
+            position: absolute;
+            bottom: 6px;
+            left: 20%;
+            right: 20%;
+            height: 1px;
+            background: var(--spine-accent, rgba(255, 255, 255, 0.15));
+        }
+
+        .book:hover {
+            transform: translateY(-8px);
+            filter: brightness(1.2);
+        }
+
+        .book:hover .book-spine {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .book-tooltip {
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.7rem;
+            color: #f0e6ff;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            text-shadow: 0 0 8px rgba(196, 181, 253, 0.3);
+            background: rgba(8, 6, 14, 0.9);
+            padding: 0.2rem 0.5rem;
+            border: 1px solid rgba(196, 181, 253, 0.1);
+            border-radius: 2px;
+            z-index: 30;
+        }
+
+        .book:hover .book-tooltip {
+            opacity: 1;
+        }
+
+        /* reading view */
+        .reading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .reading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .reading-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 2, 8, 0.92);
+            backdrop-filter: blur(4px);
+        }
+
+        .reading-book {
+            position: relative;
+            width: clamp(340px, 60vw, 700px);
+            max-height: 80vh;
+            background: rgba(20, 14, 30, 0.98);
+            border: 1px solid rgba(196, 181, 253, 0.12);
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            z-index: 101;
+            box-shadow:
+                0 0 30px rgba(0, 0, 0, 0.5),
+                0 0 60px rgba(168, 85, 247, 0.05);
+            animation: book-open 0.4s ease-out;
+        }
+
+        @keyframes book-open {
+            from { transform: scaleY(0.8) scaleX(0.95); opacity: 0; }
+            to   { transform: scaleY(1) scaleX(1); opacity: 1; }
+        }
+
+        .reading-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid rgba(196, 181, 253, 0.08);
+            flex-shrink: 0;
+        }
+
+        .reading-title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            letter-spacing: 0.1em;
+            color: #f0e6ff;
+        }
+
+        .reading-close {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.8rem;
+            color: #8a8098;
+            padding: 0.3rem 0.6rem;
+            border: 1px solid rgba(196, 181, 253, 0.12);
+            background: rgba(26, 18, 37, 0.6);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .reading-close:hover {
+            color: #fca5a5;
+            border-color: rgba(252, 165, 165, 0.3);
+            background: rgba(252, 165, 165, 0.08);
+        }
+
+        .reading-meta {
+            padding: 0.5rem 1rem;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.7rem;
+            color: #8a8098;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid rgba(196, 181, 253, 0.05);
+            flex-shrink: 0;
+        }
+
+        .reading-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(0.85rem, 1.5vw, 0.95rem);
+            color: #c8bfdb;
+            line-height: 1.9;
+        }
+
+        .reading-content::-webkit-scrollbar { width: 4px; }
+        .reading-content::-webkit-scrollbar-track { background: transparent; }
+        .reading-content::-webkit-scrollbar-thumb { background: rgba(196, 181, 253, 0.2); border-radius: 2px; }
+
+        .reading-content h2 {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            color: #f0e6ff;
+            letter-spacing: 0.08em;
+            margin: 1.5rem 0 0.8rem;
+            text-align: center;
+        }
+
+        .reading-content h2:first-child { margin-top: 0; }
+
+        .reading-content p {
+            margin-bottom: 1rem;
+            text-indent: 1.5em;
+            max-width: 100%;
+        }
+
+        .reading-content p:first-of-type { text-indent: 0; }
+
+        .reading-content .section-break {
+            text-align: center;
+            color: #c4b5fd;
+            opacity: 0.4;
+            margin: 1.5rem 0;
+            font-size: 0.8rem;
+            letter-spacing: 0.3em;
+        }
+
+        .reading-content .drop-cap::first-letter {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 2.5em;
+            float: left;
+            line-height: 0.8;
+            margin-right: 0.1em;
+            color: #c4b5fd;
+        }
+
+        /* redirect overlay */
+        .redirect-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.8s ease;
+        }
+
+        .redirect-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .redirect-text {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.85rem;
+            color: #8a8098;
+            letter-spacing: 0.15em;
+            animation: breathe 2s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        .fiction-page::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 30% 60%, rgba(255, 126, 179, 0.03), transparent 50%),
+                radial-gradient(ellipse at 70% 40%, rgba(196, 181, 253, 0.03), transparent 50%);
+        }
+
+        /* responsive */
+        @media (max-width: 600px) {
+            .bookshelf { width: 95vw; }
+            .shelf-row { padding: 0 0.5rem; gap: 4px; }
+            .shelf-label { padding: 0 0.5rem 0.3rem; }
+            .reading-book { width: 95vw; max-height: 90vh; }
+        }
+
+        /* table of contents */
+        .story-toc {
+            padding: 1rem 0 1.5rem;
+            border-bottom: 1px solid rgba(196, 181, 253, 0.08);
+            margin-bottom: 1.5rem;
+        }
+
+        .story-toc-title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.85rem;
+            color: #c4b5fd;
+            letter-spacing: 0.15em;
+            text-align: center;
+            margin-bottom: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .story-toc ol { list-style: none; margin: 0; padding: 0; }
+        .story-toc li { margin-bottom: 0.15rem; }
+
+        .story-toc a {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.78rem;
+            color: #8a8098;
+            text-decoration: none;
+            display: block;
+            padding: 0.3rem 0.6rem;
+            border-radius: 2px;
+            transition: all 0.25s ease;
+            letter-spacing: 0.03em;
+        }
+
+        .story-toc a:hover {
+            color: #e9dfff;
+            background: rgba(196, 181, 253, 0.08);
+        }
+
+        /* sticky chapter ribbon */
+        .chapter-ribbon {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(-100%);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+            background: rgba(20, 14, 30, 0.95);
+            border-bottom: 1px solid rgba(196, 181, 253, 0.1);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.35rem 0.8rem;
+        }
+
+        .chapter-ribbon.visible { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+        .chapter-ribbon-current {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.7rem;
+            color: #c4b5fd;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .chapter-ribbon-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            flex-shrink: 0;
+            margin-left: 0.5rem;
+        }
+
+        .ribbon-btn {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.65rem;
+            color: #8a8098;
+            padding: 0.2rem 0.45rem;
+            border: 1px solid rgba(196, 181, 253, 0.12);
+            background: rgba(26, 18, 37, 0.6);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .ribbon-btn:hover {
+            color: #e9dfff;
+            border-color: rgba(196, 181, 253, 0.3);
+            background: rgba(196, 181, 253, 0.1);
+        }
+
+        .ribbon-chapters-wrap { position: relative; }
+
+        .ribbon-chapters-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            min-width: 200px;
+            max-height: 40vh;
+            overflow-y: auto;
+            background: rgba(20, 14, 30, 0.98);
+            border: 1px solid rgba(196, 181, 253, 0.15);
+            border-radius: 3px;
+            padding: 0.3rem 0;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-4px);
+            transition: all 0.25s ease;
+            z-index: 20;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .ribbon-chapters-dropdown::-webkit-scrollbar { width: 4px; }
+        .ribbon-chapters-dropdown::-webkit-scrollbar-track { background: transparent; }
+        .ribbon-chapters-dropdown::-webkit-scrollbar-thumb { background: rgba(196, 181, 253, 0.2); border-radius: 2px; }
+
+        .ribbon-chapters-dropdown.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+
+        .ribbon-chapters-dropdown a {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.72rem;
+            color: #8a8098;
+            text-decoration: none;
+            display: block;
+            padding: 0.3rem 0.7rem;
+            transition: all 0.2s ease;
+        }
+
+        .ribbon-chapters-dropdown a:hover {
+            color: #e9dfff;
+            background: rgba(196, 181, 253, 0.08);
+        }
+
+        .ribbon-chapters-dropdown a.current {
+            color: #c4b5fd;
+            background: rgba(196, 181, 253, 0.06);
+        }
+
+        /* bookmark button */
+        .bookmark-btn {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.65rem;
+            color: #fde68a;
+            padding: 0.2rem 0.45rem;
+            border: 1px solid rgba(253, 230, 138, 0.2);
+            background: rgba(253, 230, 138, 0.06);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .bookmark-btn:hover {
+            background: rgba(253, 230, 138, 0.12);
+            border-color: rgba(253, 230, 138, 0.35);
+        }
+
+        .bookmark-toast {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.68rem;
+            color: #fde68a;
+            background: rgba(20, 14, 30, 0.95);
+            border: 1px solid rgba(253, 230, 138, 0.2);
+            padding: 0.3rem 0.6rem;
+            border-radius: 2px;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .bookmark-toast.show { opacity: 1; transform: translateY(0); }
+
+        .reading-bookmark-bar {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid rgba(253, 230, 138, 0.08);
+            background: rgba(253, 230, 138, 0.03);
+        }
+
+        .reading-bookmark-bar.visible { display: flex; }
+
+        .reading-bookmark-bar-text {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.7rem;
+            color: #fde68a;
+            opacity: 0.8;
+            letter-spacing: 0.03em;
+            flex: 1;
+        }
+
+        .bookmark-bar-btn {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.68rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .bookmark-bar-resume {
+            color: #fde68a;
+            border: 1px solid rgba(253, 230, 138, 0.25);
+            background: rgba(253, 230, 138, 0.08);
+        }
+
+        .bookmark-bar-resume:hover {
+            background: rgba(253, 230, 138, 0.15);
+            border-color: rgba(253, 230, 138, 0.4);
+        }
+
+        .bookmark-bar-dismiss {
+            color: #8a8098;
+            border: 1px solid rgba(138, 128, 152, 0.15);
+            background: transparent;
+        }
+
+        .bookmark-bar-dismiss:hover {
+            color: #fca5a5;
+            border-color: rgba(252, 165, 165, 0.25);
+        }
+
+        /* shelf sections */
+        .shelf-section { margin-bottom: 1.2rem; }
+        .shelf-section:last-child { margin-bottom: 0; }
+
+        .shelf-label {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: clamp(0.6rem, 1.2vw, 0.72rem);
+            color: #8a8098;
+            letter-spacing: 0.2em;
+            text-transform: lowercase;
+            padding: 0 1.5rem 0.3rem;
+            opacity: 0.6;
+            transition: opacity 0.3s ease;
+        }
+
+        .shelf-section:hover .shelf-label { opacity: 1; }
+
+        /* ─── end of theme styles ─── */
+    </style>
+</head>
+<body style="overflow:hidden;height:100vh;">
+
+    <div class="fiction-page">
+
+        <nav class="fiction-nav">
+            <!-- edit this link to point to your homepage or index -->
+            <a href="index.html" class="return-link">✦ return home</a>
+        </nav>
+
+        <header class="fiction-header">
+            <!-- edit: replace with your library/book collection title -->
+            <h1 class="fiction-title oilslick-text">the library</h1>
+            <p class="fiction-subtitle">pull a book from the shelf</p>
+        </header>
+
+        <!-- ─── start: bookshelf area ─── -->
+        <!-- to add a book:
+             use a .book div inside a .shelf-row with:
+               data-type="local"
+               data-story="your-story-id"
+               data-src="stories/your-story.html"
+               data-title="Your Story Title"
+               data-meta="fiction · word count · status"
+             (or data-type="external" data-href="url" for off-site links)
+
+             then create the story file at the data-src path
+             using h2 tags with id attributes for chapters.
+
+             set spine colors via css custom properties:
+             --spine-width, --spine-height, --spine-text, --spine-accent,
+             and the inline style background: linear-gradient(...)
+        -->
+        <div class="bookshelf-area">
+            <div class="bookshelf">
+
+                <!-- original fiction: replace with your own categories -->
+                <div class="shelf-section">
+                    <div class="shelf-label">original fiction</div>
+                    <div class="shelf-row">
+
+                        <!-- placeholder book: edit title, colors, and data-src -->
+                        <div class="book" data-type="local" data-story="your-story-id"
+                             data-src="stories/your-story.html"
+                             data-title="[Your Story Title]"
+                             data-meta="fiction · 0 words · status"
+                             style="--spine-width:38px; --spine-height:115px; --spine-text:#5eead4; --spine-accent:rgba(94,234,212,0.2);">
+                            <div class="book-spine" style="background: linear-gradient(180deg, #1a3d35, #0f2520);">
+                                <span class="book-spine-title">[Your Story Title]</span>
+                            </div>
+                            <div class="book-tooltip">[Your Story Title]</div>
+                        </div>
+
+                        <!-- placeholder external link: replace href with your url -->
+                        <div class="book" data-type="external" data-href="https://example.com/"
+                             style="--spine-width:32px; --spine-height:108px; --spine-text:#ff7eb3; --spine-accent:rgba(255,126,179,0.2);">
+                            <div class="book-spine" style="background: linear-gradient(180deg, #3d1a2e, #250f1a);">
+                                <span class="book-spine-title">[External Site]</span>
+                            </div>
+                            <div class="book-tooltip">[External Site] ↗</div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- fanfiction: edit or remove this section -->
+                <div class="shelf-section">
+                    <div class="shelf-label">fanfiction</div>
+                    <div class="shelf-row">
+
+                        <div class="book" data-type="local" data-story="placeholder-2"
+                             data-src="stories/placeholder-2.html"
+                             data-title="[Fic 1]"
+                             data-meta="coming soon"
+                             style="--spine-width:42px; --spine-height:118px; --spine-text:#fde68a; --spine-accent:rgba(253,230,138,0.2);">
+                            <div class="book-spine" style="background: linear-gradient(180deg, #3d3520, #252010);">
+                                <span class="book-spine-title">[Fic 1]</span>
+                            </div>
+                            <div class="book-tooltip">[Fic 1]</div>
+                        </div>
+
+                        <div class="book" data-type="local" data-story="placeholder-3"
+                             data-src="stories/placeholder-3.html"
+                             data-title="[Fic 2]"
+                             data-meta="coming soon"
+                             style="--spine-width:30px; --spine-height:110px; --spine-text:#fca5a5; --spine-accent:rgba(252,165,165,0.2);">
+                            <div class="book-spine" style="background: linear-gradient(180deg, #3d2020, #251212);">
+                                <span class="book-spine-title">[Fic 2]</span>
+                            </div>
+                            <div class="book-tooltip">[Fic 2]</div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- zines: edit or remove this section -->
+                <div class="shelf-section">
+                    <div class="shelf-label">zines</div>
+                    <div class="shelf-row">
+
+                        <div class="book" data-type="local" data-story="placeholder-1"
+                             data-src="stories/placeholder-1.html"
+                             data-title="[Story 2]"
+                             data-meta="coming soon"
+                             style="--spine-width:28px; --spine-height:105px; --spine-text:#c4b5fd; --spine-accent:rgba(196,181,253,0.2);">
+                            <div class="book-spine" style="background: linear-gradient(180deg, #2a1f4e, #1a1230);">
+                                <span class="book-spine-title">[Story 2]</span>
+                            </div>
+                            <div class="book-tooltip">[Story 2]</div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <!-- ─── end: bookshelf area ─── -->
+
+        <!-- reading overlay: hidden until a book is clicked -->
+        <div class="reading-overlay" id="reader">
+            <div class="reading-backdrop"></div>
+            <div class="reading-book">
+                <div class="reading-header">
+                    <span class="reading-title" id="reader-title"></span>
+                    <button class="reading-close" id="reader-close">✕ put it back</button>
+                </div>
+                <div class="reading-bookmark-bar" id="reader-bookmark-bar">
+                    <span class="reading-bookmark-bar-text" id="bookmark-bar-text"></span>
+                    <button class="bookmark-bar-btn bookmark-bar-resume" id="bookmark-bar-resume">resume</button>
+                    <button class="bookmark-bar-btn bookmark-bar-dismiss" id="bookmark-bar-dismiss">dismiss</button>
+                </div>
+                <div class="reading-meta" id="reader-meta"></div>
+                <div class="reading-content" id="reader-content">
+                    <!-- ribbon injected here by js -->
+                </div>
+            </div>
+        </div>
+
+        <!-- redirect overlay: external links -->
+        <div class="redirect-overlay" id="redirect">
+            <p class="redirect-text">leaving the library...</p>
+        </div>
+
+    </div>
+
+    <script>
+        /* fiction library: loads stories, toc, chapter ribbon, bookmarks */
+        /* to add a book:
+             1. add .book div in shelf-row html with:
+                  data-type="local"
+                  data-story="my-id"
+                  data-src="stories/my-id.html"
+                  data-title="my story title"
+                  data-meta="fiction · word count · status"
+                (or data-type="external" data-href="url")
+             2. create story file at data-src path
+                using h2 tags with id attributes for chapters.
+             3. set spine colors via css custom properties. */
+
+        (function () {
+            'use strict';
+
+            var storyCache = {};
+            var BOOKMARK_KEY = 'library-bookmarks';
+
+            /* bookmark storage */
+
+            function getAllBookmarks() {
+                try {
+                    return JSON.parse(localStorage.getItem(BOOKMARK_KEY)) || {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function getBookmark(storyId) {
+                return getAllBookmarks()[storyId] || null;
+            }
+
+            function saveBookmark(storyId, data) {
+                var all = getAllBookmarks();
+                all[storyId] = data;
+                localStorage.setItem(BOOKMARK_KEY, JSON.stringify(all));
+            }
+
+            function init() {
+                var books = document.querySelectorAll('.book');
+                var reader = document.getElementById('reader');
+                var readerTitle = document.getElementById('reader-title');
+                var readerMeta = document.getElementById('reader-meta');
+                var readerContent = document.getElementById('reader-content');
+                var readerClose = document.getElementById('reader-close');
+                var bookmarkBar = document.getElementById('reader-bookmark-bar');
+                var bookmarkBarText = document.getElementById('bookmark-bar-text');
+                var bookmarkBarResume = document.getElementById('bookmark-bar-resume');
+                var bookmarkBarDismiss = document.getElementById('bookmark-bar-dismiss');
+                var redirect = document.getElementById('redirect');
+
+                if (!books.length) return;
+
+                var activeStoryId = null;
+                var scrollListener = null;
+                var ribbonDropdownOpen = false;
+
+                /* scroll to chapter heading inside reader-content */
+
+                function scrollToChapter(chapterId) {
+                    var target = readerContent.querySelector('#' + chapterId);
+                    if (!target) return;
+                    var offset = target.offsetTop - readerContent.offsetTop - 40;
+                    readerContent.scrollTo({ top: offset, behavior: 'smooth' });
+                }
+
+                /* build in-book toc */
+
+                function buildInBookToc(headings) {
+                    var toc = document.createElement('div');
+                    toc.className = 'story-toc';
+                    toc.id = 'story-toc';
+
+                    var title = document.createElement('div');
+                    title.className = 'story-toc-title';
+                    title.textContent = '— contents —';
+                    toc.appendChild(title);
+
+                    var ol = document.createElement('ol');
+
+                    headings.forEach(function (h2) {
+                        var li = document.createElement('li');
+                        var a = document.createElement('a');
+                        a.href = '#';
+                        a.textContent = h2.textContent;
+                        a.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            scrollToChapter(h2.id);
+                        });
+                        li.appendChild(a);
+                        ol.appendChild(li);
+                    });
+
+                    toc.appendChild(ol);
+                    return toc;
+                }
+
+                /* build sticky chapter ribbon */
+
+                function buildRibbon(headings) {
+                    var ribbon = document.createElement('div');
+                    ribbon.className = 'chapter-ribbon';
+                    ribbon.id = 'chapter-ribbon';
+
+                    var currentLabel = document.createElement('span');
+                    currentLabel.className = 'chapter-ribbon-current';
+                    currentLabel.id = 'ribbon-current';
+                    currentLabel.textContent = headings[0].textContent;
+                    ribbon.appendChild(currentLabel);
+
+                    var nav = document.createElement('div');
+                    nav.className = 'chapter-ribbon-nav';
+
+                    var chapWrap = document.createElement('div');
+                    chapWrap.className = 'ribbon-chapters-wrap';
+
+                    var chapBtn = document.createElement('button');
+                    chapBtn.className = 'ribbon-btn';
+                    chapBtn.textContent = '✦ chapters';
+
+                    var dropdown = document.createElement('div');
+                    dropdown.className = 'ribbon-chapters-dropdown';
+                    dropdown.id = 'ribbon-dropdown';
+
+                    headings.forEach(function (h2) {
+                        var a = document.createElement('a');
+                        a.href = '#';
+                        a.textContent = h2.textContent;
+                        a.dataset.target = h2.id;
+                        a.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            scrollToChapter(h2.id);
+                            dropdown.classList.remove('open');
+                            ribbonDropdownOpen = false;
+                        });
+                        dropdown.appendChild(a);
+                    });
+
+                    chapBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        ribbonDropdownOpen = !ribbonDropdownOpen;
+                        dropdown.classList.toggle('open', ribbonDropdownOpen);
+                    });
+
+                    chapWrap.appendChild(chapBtn);
+                    chapWrap.appendChild(dropdown);
+                    nav.appendChild(chapWrap);
+
+                    var bmWrap = document.createElement('div');
+                    bmWrap.style.position = 'relative';
+
+                    var bmBtn = document.createElement('button');
+                    bmBtn.className = 'bookmark-btn';
+                    bmBtn.id = 'ribbon-bookmark';
+                    bmBtn.textContent = '✦ bookmark';
+
+                    var toast = document.createElement('div');
+                    toast.className = 'bookmark-toast';
+                    toast.id = 'bookmark-toast';
+
+                    bmBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (!activeStoryId) return;
+
+                        var scrollTop = readerContent.scrollTop;
+                        var scrollHeight = readerContent.scrollHeight;
+                        var clientHeight = readerContent.clientHeight;
+
+                        var allH2 = readerContent.querySelectorAll('h2[id]');
+                        var currentChapter = null;
+                        var currentChapterId = null;
+                        var containerTop = readerContent.offsetTop;
+
+                        for (var i = allH2.length - 1; i >= 0; i--) {
+                            if (allH2[i].offsetTop - containerTop - 50 <= scrollTop) {
+                                currentChapter = allH2[i].textContent;
+                                currentChapterId = allH2[i].id;
+                                break;
+                            }
+                        }
+
+                        var progress = Math.round(
+                            (scrollTop / (scrollHeight - clientHeight)) * 100
+                        );
+
+                        saveBookmark(activeStoryId, {
+                            scrollTop: scrollTop,
+                            scrollHeight: scrollHeight,
+                            chapterName: currentChapter,
+                            chapterId: currentChapterId,
+                            progress: Math.min(progress, 100),
+                            timestamp: Date.now()
+                        });
+
+                        toast.textContent = currentChapter
+                            ? '✦ bookmarked at ' + currentChapter
+                            : '✦ place saved';
+                        toast.classList.add('show');
+                        setTimeout(function () {
+                            toast.classList.remove('show');
+                        }, 1800);
+                    });
+
+                    bmWrap.appendChild(bmBtn);
+                    bmWrap.appendChild(toast);
+                    nav.appendChild(bmWrap);
+
+                    ribbon.appendChild(nav);
+                    return ribbon;
+                }
+
+                /* scroll handler: ribbon visibility + current chapter */
+
+                function setupScrollTracking(headings) {
+                    if (scrollListener) {
+                        readerContent.removeEventListener('scroll', scrollListener);
+                    }
+
+                    var tocEl = document.getElementById('story-toc');
+                    var ribbon = document.getElementById('chapter-ribbon');
+                    var ribbonCurrent = document.getElementById('ribbon-current');
+                    var ribbonDropdown = document.getElementById('ribbon-dropdown');
+
+                    scrollListener = function () {
+                        var scrollTop = readerContent.scrollTop;
+                        var containerTop = readerContent.offsetTop;
+
+                        if (tocEl && ribbon) {
+                            var tocBottom = tocEl.offsetTop + tocEl.offsetHeight - containerTop;
+                            if (scrollTop > tocBottom) {
+                                ribbon.classList.add('visible');
+                            } else {
+                                ribbon.classList.remove('visible');
+                                if (ribbonDropdown) {
+                                    ribbonDropdown.classList.remove('open');
+                                    ribbonDropdownOpen = false;
+                                }
+                            }
+                        }
+
+                        var currentId = null;
+                        for (var i = headings.length - 1; i >= 0; i--) {
+                            if (headings[i].offsetTop - containerTop - 50 <= scrollTop) {
+                                currentId = headings[i].id;
+                                break;
+                            }
+                        }
+                        if (!currentId && headings.length) {
+                            currentId = headings[0].id;
+                        }
+
+                        if (ribbonCurrent && currentId) {
+                            var currentH2 = readerContent.querySelector('#' + currentId);
+                            if (currentH2) {
+                                ribbonCurrent.textContent = currentH2.textContent;
+                            }
+                        }
+
+                        if (ribbonDropdown) {
+                            var links = ribbonDropdown.querySelectorAll('a');
+                            links.forEach(function (a) {
+                                if (a.dataset.target === currentId) {
+                                    a.classList.add('current');
+                                } else {
+                                    a.classList.remove('current');
+                                }
+                            });
+                        }
+                    };
+
+                    readerContent.addEventListener('scroll', scrollListener);
+                }
+
+                /* close dropdown when clicking elsewhere */
+
+                document.addEventListener('click', function () {
+                    if (ribbonDropdownOpen) {
+                        var dd = document.getElementById('ribbon-dropdown');
+                        if (dd) dd.classList.remove('open');
+                        ribbonDropdownOpen = false;
+                    }
+                });
+
+                /* open a local story */
+
+                function openLocal(book) {
+                    var src = book.dataset.src;
+                    var title = book.dataset.title || 'Untitled';
+                    var meta = book.dataset.meta || '';
+                    var storyId = book.dataset.story;
+
+                    if (!src || !reader) return;
+
+                    activeStoryId = storyId;
+
+                    readerTitle.textContent = title;
+                    readerMeta.textContent = meta;
+                    readerContent.innerHTML =
+                        '<p style="text-align:center;color:#8a8098;">pulling the book from the shelf…</p>';
+                    readerContent.scrollTop = 0;
+
+                    bookmarkBar.classList.remove('visible');
+
+                    reader.classList.add('active');
+
+                    function onStoryLoaded(html) {
+                        readerContent.innerHTML = html;
+                        readerContent.scrollTop = 0;
+
+                        var headings = readerContent.querySelectorAll('h2[id]');
+
+                        if (headings.length >= 2) {
+                            var toc = buildInBookToc(headings);
+                            readerContent.insertBefore(toc, readerContent.firstChild);
+
+                            var ribbon = buildRibbon(headings);
+                            readerContent.insertBefore(ribbon, toc.nextSibling);
+
+                            setupScrollTracking(headings);
+                        }
+
+                        var bm = getBookmark(storyId);
+                        if (bm) {
+                            var text = '✦ you left a bookmark';
+                            if (bm.chapterName) {
+                                text += ' at ' + bm.chapterName;
+                            }
+                            if (typeof bm.progress === 'number') {
+                                text += ' (' + bm.progress + '%)';
+                            }
+                            bookmarkBarText.textContent = text;
+                            bookmarkBar.classList.add('visible');
+                        }
+                    }
+
+                    if (storyCache[src]) {
+                        onStoryLoaded(storyCache[src]);
+                        return;
+                    }
+
+                    fetch(src)
+                        .then(function (response) {
+                            if (!response.ok) throw new Error('Story not found.');
+                            return response.text();
+                        })
+                        .then(function (html) {
+                            storyCache[src] = html;
+                            onStoryLoaded(html);
+                        })
+                        .catch(function (err) {
+                            readerContent.innerHTML =
+                                '<p style="text-align:center;color:#fca5a5;">the pages are blank — this story hasn\'t found its way here yet.</p>';
+                            console.warn('fiction loader:', err.message);
+                        });
+                }
+
+                /* bookmark bar: resume */
+
+                bookmarkBarResume.addEventListener('click', function () {
+                    var bm = getBookmark(activeStoryId);
+                    if (!bm) return;
+
+                    var currentScrollHeight = readerContent.scrollHeight;
+                    var ratio = bm.scrollTop / (bm.scrollHeight || currentScrollHeight);
+                    var targetScroll = Math.round(ratio * currentScrollHeight);
+
+                    readerContent.scrollTo({ top: targetScroll, behavior: 'smooth' });
+                    bookmarkBar.classList.remove('visible');
+                });
+
+                /* bookmark bar: dismiss */
+
+                bookmarkBarDismiss.addEventListener('click', function () {
+                    bookmarkBar.classList.remove('visible');
+                });
+
+                /* external redirect */
+
+                function openExternal(href) {
+                    if (!redirect) {
+                        window.location.href = href;
+                        return;
+                    }
+                    redirect.classList.add('active');
+                    setTimeout(function () {
+                        window.location.href = href;
+                    }, 1200);
+                }
+
+                /* close reader */
+
+                function closeReader() {
+                    if (reader) reader.classList.remove('active');
+                    if (scrollListener) {
+                        readerContent.removeEventListener('scroll', scrollListener);
+                        scrollListener = null;
+                    }
+                    activeStoryId = null;
+                    bookmarkBar.classList.remove('visible');
+                }
+
+                /* book click handlers */
+
+                books.forEach(function (book) {
+                    book.addEventListener('click', function () {
+                        if (book.dataset.type === 'external') {
+                            var href = book.dataset.href;
+                            if (href) openExternal(href);
+                        } else {
+                            openLocal(book);
+                        }
+                    });
+                });
+
+                /* close button */
+
+                if (readerClose) {
+                    readerClose.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        closeReader();
+                    });
+                }
+
+                /* click backdrop to close */
+
+                if (reader) {
+                    reader.querySelector('.reading-backdrop').addEventListener('click', closeReader);
+                }
+
+                /* escape key */
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') closeReader();
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+
+</body>
+</html>
